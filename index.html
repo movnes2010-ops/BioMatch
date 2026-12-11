@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BioMatch</title>
+<style>
+body{font-family:-apple-system,sans-serif;background:#f4f6f9;padding:20px;margin:0}
+.box{background:#fff;max-width:450px;margin:auto;padding:22px;border-radius:18px;box-shadow:0 4px 15px rgba(0,0,0,.05)}
+h1{font-size:21px;margin:0 0 6px}
+p{color:#666;font-size:14px;margin:0 0 18px}
+select{width:100%;padding:12px;margin-bottom:14px;font-size:16px;border:1px solid #ccc;border-radius:10px;background:#fff}
+.res{padding:15px;border-radius:12px;font-size:15px;line-height:1.4;display:none}
+.good{display:block;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+.bad{display:block;background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+.neutral{display:block;background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+</style>
+</head>
+<body>
+<div class="box">
+<h1>Проверка синергии продуктов</h1>
+<p>Выберите два продукта:</p>
+<select id="p1"><option value="">Выбери продукт 1...</option></select>
+<select id="p2"><option value="">Выбери продукт 2...</option></select>
+<div id="res" class="res"></div>
+</div>
+<script>
+const db=[
+{a:"шпинат",b:"лимон",s:"good",t:"Идеальная пара! Витамин C из лимона помогает усвоить растительное железо."},
+{a:"помидор",b:"оливковое масло",s:"good",t:"Супер-дуэт: полезные жиры помогают усвоить ликопин из томатов."},
+{a:"морковь",b:"сметана",s:"good",t:"Отличное сочетание: бета-каротин усваивается только вместе с жирами."},
+{a:"куркума",b:"чёрный перец",s:"good",t:"Мощный буст: пиперин из перца усиливает пользу куркумина в десятки раз."},
+{a:"гречка",b:"курица",s:"good",t:"Классика ПП: сложные углеводы и полноценный белок надолго дают сытость."},
+{a:"рыба",b:"лимон",s:"good",t:"Лимонный сок нейтрализует запах и помогает лучше переварить белок."},
+{a:"яйца",b:"шпинат",s:"good",t:"Витамин D из желтка помогает кальцию и микроэлементам из зелени усвоиться."},
+{a:"овсянка",b:"ягоды",s:"good",t:"Клетчатка и антиоксиданты: отличный старт дня без резких скачков сахара."},
+{a:"творог",b:"банан",s:"good",t:"Хорошо для восстановления: белок и калий работают вместе."},
+{a:"брокколи",b:"чеснок",s:"good",t:"Отличная поддержка иммунитета: антиоксиданты усиливают действие друг друга."},
+{a:"кофе",b:"мясо",s:"bad",t:"Лучше разделить временем: танины в кофе мешают усвоению железа."},
+{a:"чай",b:"мясо",s:"bad",t:"Подожди 40–60 минут после еды: чай снижает усвоение железа из мяса."},
+{a:"кофе",b:"творог",s:"bad",t:"Кофеин вымывает часть кальция — лучше выпить кофе позже."},
+{a:"чай",b:"творог",s:"bad",t:"Танины связывают кальций и мешают ему нормально усвоиться."},
+{a:"молоко",b:"кофе",s:"bad",t:"Для многих тяжелое сочетание: молочный белок замедляет действие кофеина и может вызвать тяжесть."},
+{a:"картошка",b:"мясо",s:"bad",t:"Тяжело для желудка: крахмал и плотный белок перевариваются с разной скоростью."},
+{a:"хлеб",b:"мясо",s:"bad",t:"Быстрые углеводы вместе с тяжелым белком могут давать чувство тяжести."},
+{a:"фасоль",b:"молоко",s:"bad",t:"Высокий риск вздутия: два разных сложных белка тяжело переваривать вместе."},
+{a:"банан",b:"молоко",s:"bad",t:"Сытно, но тяжело для пищеварения — лучше заменить молоко на растительное или воду."},
+{a:"газировка",b:"еда",s:"bad",t:"Сахар и газ раздражают желудок и мешают нормальному пищеварению."},
+{a:"огурец",b:"помидор",s:"neutral",t:"Вкусная база для салата, но ферменты огурца частично разрушают витамин C из томатов."},
+{a:"рис",b:"курица",s:"neutral",t:"Нормальный базовый приём пищи, но не забудь добавить овощи для клетчатки."},
+{a:"яблоко",b:"овсянка",s:"neutral",t:"Хорошо и спокойно, хотя свежее яблоко лучше есть за 20 минут до каши."},
+{a:"сыр",b:"помидор",s:"neutral",t:"Вкусно, но при избытке соли и кислот может задерживать воду."},
+{a:"яйца",b:"хлеб",s:"neutral",t:"Привычный завтрак: добавь немного зелени, чтобы получилось сбалансированнее."}
+];
+const list=[...new Set(db.flatMap(x=>[x.a,x.b]))].sort((a,b)=>a.localeCompare(b,'ru'));
+const s1=document.getElementById("p1"),s2=document.getElementById("p2"),res=document.getElementById("res");
+list.forEach(p=>{s1.add(new Option(p,p));s2.add(new Option(p,p));});
+function run(){
+if(!s1.value||!s2.value){res.className="res";return;}
+if(s1.value===s2.value){res.className="res neutral";res.textContent="Ты выбрала один и тот же продукт дважды — попробуй сравнить его с чем-то другим :)";return;}
+const f=db.find(x=>(x.a===s1.value&&x.b===s2.value)||(x.a===s2.value&&x.b===s1.value));
+res.className="res "+(f?f.s:"neutral");
+res.textContent=f?f.t:"Эта пара пока в нейтральной зоне: вредного конфликта нет, но особой суперсилы тоже.";
+}
+s1.onchange=run;s2.onchange=run;
+</script>
+</body>
+</html>
